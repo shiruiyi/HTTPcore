@@ -33,7 +33,7 @@
 ## 目录结构
 
 ```
-E:\HTTPcore
+\HTTPcore
 ├─ src/                 服务端（Rust）
 │  ├─ main.rs           入口：托盘 UI + 后台 tokio 服务
 │  ├─ net.rs            HTTP/WS 接口（协议实现）
@@ -69,7 +69,7 @@ E:\HTTPcore
 
 ### 服务端
 
-Rust（gnu toolchain）+ MinGW 的 `dlltool.exe`（本机在 `E:\Toolchain\mingw64\bin`）。
+Rust（gnu toolchain）+ MinGW 的 `dlltool.exe`。
 `rust-toolchain.toml` / `.cargo/config.toml` 已固定 target 与链接器。
 
 ```powershell
@@ -90,31 +90,6 @@ Windows 签名使用 `scripts\sign-windows.ps1`，默认选用 `Cert:\CurrentUse
 Release 分发。自签名证书默认不会被其他 Windows 信任，相关信任步骤和完整说明见
 [RELEASE.md](RELEASE.md)。
 
-### 手机端
-
-JDK 17 / Android SDK / Gradle 全在 E 盘（`E:\Android`）。
-
-```powershell
-$env:JAVA_HOME='E:\Android\jdk\home'
-$env:ANDROID_HOME='E:\Android\sdk'
-$env:GRADLE_USER_HOME='E:\Android\gradle-home'
-cd E:\HTTPcore
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-android.ps1 :app:assembleRelease
-# 产物：android\app\build\outputs\apk\release\app-release.apk
-# 发布包：dist\HTTPcore-<版本>.apk（手机端）、dist\HTTPcore-<版本>.exe（主程序）
-# 安装程序：dist\HTTPcore-Setup-<版本>.exe（已内置 frp/ 与 nginx/）
-```
-
-签名凭据不再写进构建脚本。准备自己的 keystore 后，把
-`android\keystore.properties.example` 复制为 `android\keystore.properties`
-并填好 `storeFile` / `storePassword` / `keyAlias` / `keyPassword`。
-`keystore.properties` 和 `.jks` 属于个人签名材料，**不要提交或打进源码包**；
-未配置时 `assembleRelease` 仍可产出未签名 APK，但不能直接安装分发。
-发布用包的源码压缩和敏感文件排除见 [RELEASE.md](RELEASE.md)。
-
-图标素材只有 `assets/ui/nahida_log.png` 一张立绘：改完素材后跑一次
-`python scripts/make-icons.py`，会同时生成 `assets/icon.png` / `assets/icon.ico`
-和安卓 `mipmap-*/ic_launcher.png`（exe 资源图标需要构建机上有 `windres`）。
 
 ## 使用
 
@@ -152,70 +127,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-android.ps1 :a
 | 空闲 CPU（前台） | ≈ **0.8%**（400ms 重绘 + 文件变化侦测） |
 | 后台 CPU（托盘/最小化） | ≈ **0%**（60 秒兜底重绘；实测最小化 10 秒 CPU 增量 0） |
 | APK | **17.1 MB**（内置 zip/7z/rar/tar 工具链 + ExoPlayer） |
-
-## 测试
-
-v1.19 的隔离实例端到端回归（配对 → 签名准入 → nonce 重放/坏签名/过期时间戳 → 删除进回收站）：
-
-```powershell
-cargo build                      # 先产出 target\x86_64-pc-windows-gnu\debug\httpcore.exe
-python scripts\test-v1.19-e2e.py
-# 也可以指定 release exe / 端口：
-python scripts\test-v1.19-e2e.py --exe target\x86_64-pc-windows-gnu\release\httpcore.exe --port 48661
-```
-
-脚本使用独立 `target/e2e-home`（`HTTPCORE_TRASH_INTERNAL=1`，不会往开发机系统回收站里塞测试文件）；
-全过后自动清理，失败时保留目录并打印服务端日志末尾。
-
-> v1.18 起服务端只监听 HTTPS，所有回归脚本都改走 `https://`；自签证书在脚本里用
-> `curl -k` / Python `ssl._create_unverified_context()` 跳过公网 CA 校验（业务校验不变）。
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-api.ps1 -Dir <服务端目录>
-```
-
-共 36 项：配对/鉴权/路径穿越/中文路径/文本读写与 etag 冲突/分块上传/**断点续传**/
-Range/消息持久化/分类/打包下载/清空消息/重命名/回收站删除。
-
-v1.9 的打包上传 / 自动解压 / 只解外层 / 密码 / 分卷 / 打包下载有独立回归脚本（55 项，只测服务端）：
-
-```powershell
-# 服务端需先启动；脚本会自己读配置里的配对码
-$env:HTTPCORE_HEADLESS = 1     # 可选：无界面跑服务端
-python scripts\test-server-v1.9.py --share <共享目录> --config <data\config.json>
-```
-
-压缩包夹具用 Python 生成；RAR 密码/分卷用例需要 WinRAR 的 `Rar.exe`（没有会自动 SKIP）。
-
-HTTPS / 证书指纹 / 配对证明 / WSS 撤销的专项回归（隔离实例即可）：
-
-```powershell
-python scripts\\test-tls.py --base https://127.0.0.1:48620 --config <data\\config.json>
-```
-
-v1.11 的取消语义有独立回归脚本（19 项：单文件临时/最终文件清理、批量临时包清理、解压暂存不落盘）：
-
-```powershell
-python scripts\test-cancel-v1.11.py --share <共享目录> --home <服务端 home>
-# 若已有生产实例占着 48620，可给测试服务端换端口并加 --base：
-$env:HTTPCORE_ALLOW_MULTI = 1
-python scripts\test-cancel-v1.11.py --share <共享目录> --home <home> --base https://127.0.0.1:48630
-```
-
-服务端单元测试：`cargo test --bin httpcore`（压缩 / 分卷 / 密码 / 只解外层 / 上传流式摘要与续传 / 已压缩格式 Store / 消息选区复制 / 通知合并 / frp 多连接配置与 verify / 旧配置迁移 / 自定义服务名称 / 配对码 / 界面锁 / 远程权限与参数 clamp，共 116 项）。
-
-远程桌面独立端到端（隔离实例，只依赖 Python 标准库）：
-```powershell
-# 默认不注入鼠标键盘；加 --inputs 才会真的操作当前前台窗口
-python scripts\test-remote-e2e.py
-python scripts\test-remote-e2e.py --exe target\x86_64-pc-windows-gnu\release\httpcore.exe --port 48673
-```
-覆盖：配对 → `/api/remote/info` 默认允许 → WSS 101 + `remote_hello` + JPEG 帧 →
-`view` 参数夹取 → 双显示器切换（含负坐标副屏）→ ping/pong → 断开清会话 →
-总开关关闭时 info 显示关闭、WS 返回 403 `remote_disabled`。
-
-> 注意：`test-api.ps1` 依赖「配对无需确认」，请先把服务端配置里的
-> `security.confirm_pair` 设为 `false` 再跑（默认是 `true`，给日常使用）。
 
 ## 已知限制
 
