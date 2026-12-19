@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="internal" path="." />
+    <cache-path name="cache" path="." />
+    <external-files-path name="ext" path="." />
+    <external-cache-path name="extcache" path="." />
+    <!-- 本地文件页打开系统 App 预览用（下载目录里的文件） -->
+    <external-path name="sd" path="." />
+</paths>

@@ -1,0 +1,3 @@
+-keep class com.httpcore.app.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**

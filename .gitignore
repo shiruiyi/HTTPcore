@@ -1,0 +1,47 @@
+# Local build products and test output
+/target/
+/dist/
+/_probe/
+/_probe_test/
+/_shots/
+/_test*/
+/_ui_check/
+/_relcheck/
+*.log
+/publish.rar
+/1000088701.jpg
+/video_frame.png
+
+# Runtime data and personal configuration
+/dist/data/
+/dist/share/
+/data/
+/share/
+/.dsh/
+**/data/config.json
+**/data/tls/
+**/data/httpcore.db
+**/data/logs/
+
+# Android local configuration and signing secrets
+/android/local.properties
+/android/.gradle/
+/android/.kotlin/
+/android/build/
+/android/app/build/
+/android/httpcore.jks
+/android/keystore.properties
+**/*.jks
+**/*.keystore
+
+# Installer staging and local signing material
+/installer/stage/
+/.signing/
+*.pfx
+*.p12
+*.pvk
+*.key
+
+# Python cache
+__pycache__/
+*.pyc

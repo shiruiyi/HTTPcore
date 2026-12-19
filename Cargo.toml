@@ -1,0 +1,82 @@
+[package]
+name = "httpcore"
+version = "1.50.0"
+edition = "2021"
+rust-version = "1.88"
+description = "HTTPcore - LAN file & message server with discovery"
+
+[[bin]]
+name = "httpcore-updater"
+path = "src/bin/httpcore_updater.rs"
+
+[dependencies]
+anyhow = "1.0.105"
+axum = { version = "0.8.9", features = ["ws", "multipart"] }
+axum-server = { version = "0.7.2", features = ["tls-rustls-no-provider"] }
+bzip2-rs = "0.1.2"
+eframe = { version = "0.30.0", default-features = false, features = ["default_fonts", "glow"] }
+egui = "0.30.0"
+encoding_rs = "0.8.35"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+futures = "0.3.34"
+hex = "0.4.3"
+hmac = "0.12.1"
+image = { version = "0.25.6", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+local-ip-address = "0.6.15"
+lzma-rs = "0.3.0"
+mac_address = "1.2.2"
+mdns-sd = "0.22.1"
+mime_guess = "2.0.5"
+open = "5.4.5"
+openh264-sys2 = "0.9.10"
+percent-encoding = "2.3.2"
+qrcode = "0.14.1"
+rcgen = { version = "0.14.7", default-features = false, features = ["pem", "ring"] }
+redb = "2.2.0"
+rfd = "0.17.2"
+rodio = "0.21.1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rustls-pemfile = "2.2"
+ruzstd = "0.9.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+sevenz-rust2 = { version = "0.27.0", default-features = false, features = ["util", "deflate", "bzip2", "zstd", "aes256", "compress"] }
+sha2 = "0.10.9"
+tar = "0.4.46"
+tokio = { version = "1.53.3", features = ["full"] }
+tokio-util = { version = "0.7.19", features = ["io"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+tray-icon = "0.24.2"
+unrar_sys = "0.5.8"
+uuid = { version = "1.20.0", features = ["v4"] }
+windows = { version = "0.54.0", features = [
+    "Win32_Media_MediaFoundation",
+    "Win32_Media_Audio",
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Gdi",
+] }
+zip = { version = "4.2.0", default-features = false, features = ["deflate", "aes-crypto", "deflate64"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 1
+debug = 1
+

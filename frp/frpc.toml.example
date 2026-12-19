@@ -1,0 +1,105 @@
+# frpc.toml —— frp 客户端完整示例（供对照/手改）
+# 适用 frp v0.72.1（TOML 格式，v0.52+）。
+#
+# 注意：HTTPcore 的「穿透 → frp」页会在 data/frp/frpc.toml 自动生成同名配置，
+# 手动改那份文件会在下次「保存并启动」时被覆盖。这里的示例用于：
+#   1) 看懂程序会生成什么；
+#   2) 服务商只给了一段配置时，对照着往程序里填。
+#
+# 自检：frpc.exe verify -c frpc.toml
+
+serverAddr = "frp.example.com"
+serverPort = 7000
+# 第一次登录失败不退出，frps 暂时掉线时会自己重试
+loginFailExit = false
+
+# 可选：frps 的用户命名空间，代理名会变成 {user}.{proxy_name}。
+# 部分服务商把「用户令牌」放在这里（例如 LoCyanFrp 的 user = 用户Token）。
+# user = "your-user-token"
+
+# ==================== 身份认证 ====================
+# frps 的 auth.token；服务商常叫「访问密钥 / Token / 用户令牌」。
+# 服务端没启用 token 时，整段 auth 都可以删掉/留空。
+auth.method = "token"
+auth.token = "请换成 frps 上配置的同一个 token"
+
+# ==================== 控制连接（可选） ====================
+# 协议：tcp（默认）/ kcp / quic / websocket / wss
+# 服务商节点不支持的协议会直接连不上，改之前先看服务商文档。
+# transport.protocol = "websocket"
+# 控制连接 TLS：v0.50+ 默认 true；只有服务端明确要求时才关
+# transport.tls.enable = true
+
+# ==================== TCP 隧道（HTTPcore 文件服务，推荐） ====================
+# 本地是 HTTPS（HTTPcore 只监听 TLS），用 tcp 原样透传最稳；
+# 公网地址 = https://{serverAddr}:{remotePort}
+[[proxies]]
+name = "httpcore"
+type = "tcp"
+localIP = "127.0.0.1"
+# 本程序里「本地端口」默认就是 HTTPcore 的实际端口，生成文件里也是实际数字。
+localPort = 48620
+remotePort = 10000
+# 可选：加密/压缩代理数据。HTTPS 本身已加密，加密一般不用再开；
+# 压缩省流量但增加延迟。
+# transport.useEncryption = true
+# transport.useCompression = true
+# 可选：写入 metadatas.source，给 frps 插件区分请求来源；普通自建不用
+# metadatas.source = "frp_node_1"
+
+# ==================== 同一个 frpc 可以映射多条连接 ====================
+# 一条 [[proxies]] = 一个本地端口 → 一个公网入口。
+# HTTPcore 只负责把端口穿透出去，**不代理、也不校验**这些服务的登录/密钥：
+# 游戏、远程桌面、NAS、面板等必须由服务自己的后端做认证（或自行承担裸奔风险）。
+# [[proxies]]
+# name = "minecraft"
+# type = "tcp"
+# localIP = "127.0.0.1"
+# localPort = 25565
+# remotePort = 10001
+
+# ==================== HTTPS 隧道（按域名转发，可选） ====================
+# 需要 frps 配了 vhostHTTPSPort，且域名解析到节点；
+# https 只按 SNI 路由，不能写 locations / hostHeaderRewrite（frpc 会报 unknown field）。
+# [[proxies]]
+# name = "httpcore-https"
+# type = "https"
+# localIP = "127.0.0.1"
+# localPort = 48620
+# 面板的“内置域名”和“自定义域名”都写进 customDomains，可同时填：
+# customDomains = ["abc.provider.com", "home.example.com"]
+# 或者用服务商分配的子域：
+# subdomain = "home"
+# 注意：subDomainHost 在 frps 上配，客户端只填 subdomain。
+
+# ==================== HTTP 隧道（仅当本地是明文 HTTP） ====================
+# HTTPcore 只监听 HTTPS，http 类型会连不上；只有前面套了 nginx 等
+# TLS 终止、把明文 HTTP 转给 HTTPcore 时才用。
+# [[proxies]]
+# name = "httpcore-http"
+# type = "http"
+# localIP = "127.0.0.1"
+# localPort = 8080
+# customDomains = ["plain.example.com"]
+# locations = ["/"]
+# hostHeaderRewrite = "dev.example.com"
+# requestHeaders.set.X-Request-Source = "frp_node_1"
+
+# ==================== UDP 隧道（映射其他 UDP 服务） ====================
+# HTTPcore 是 TCP/HTTPS，UDP 只能映射别的本地 UDP 服务。
+# [[proxies]]
+# name = "udp-service"
+# type = "udp"
+# localIP = "127.0.0.1"
+# localPort = 25565
+# remotePort = 10001
+
+# ==================== STCP / XTCP（私密访问，需要 visitor） ====================
+# 没有公网域名/端口；访问端还要跑 frpc visitor，并填相同 secretKey。
+# [[proxies]]
+# name = "httpcore-private"
+# type = "stcp"                # 或 xtcp
+# localIP = "127.0.0.1"
+# localPort = 48620
+# secretKey = "访问密码"
+# allowUsers = ["alice", "*"]  # 可选；留空 = 同一 user 下的 visitor

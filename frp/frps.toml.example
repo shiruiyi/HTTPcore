@@ -1,0 +1,73 @@
+# frps.toml —— frp 服务端（自建 frps）完整示例
+# 适用 frp v0.72.1（TOML 配置）；启动：frps.exe -c frps.toml
+# 详细字段说明、token 解释、服务商对照见 docs/FRP.md。
+#
+# 改完先自检：
+#   frps.exe verify -c frps.toml
+# 通过后再启动。下面所有“请换”的值都必须改掉，不要原样上线。
+
+# 监听地址：0.0.0.0 = 所有网卡；只给本机/内网用可改 127.0.0.1
+bindAddr = "0.0.0.0"
+
+# frpc 连接 frps 的控制端口；云服务器安全组/防火墙要放行
+bindPort = 7000
+
+# 可选：KCP / QUIC 是 UDP 协议，需要单独放行 UDP。
+# 不用可以删掉；同一个数字端口可以同时有 TCP(bindPort) 和 UDP(kcp/quicBindPort)。
+# kcpBindPort = 7000
+# quicBindPort = 7000
+
+# 可选：HTTP / HTTPS 隧道（只有服务商/自己用 http、https 代理时才需要）
+# 端口 80/443 被 nginx 占用时改成 8080/8443，再让 nginx 反代过来。
+# vhostHTTPPort = 80
+# vhostHTTPSPort = 443
+# 子域后缀：客户端 subdomain = "home" 时，公网地址是 home.frp.example.com。
+# 必须解析到本机公网 IP（A/AAAA），或用 CNAME 指向节点域名。
+# subDomainHost = "frp.example.com"
+
+# ==================== 身份认证（重点） ====================
+# auth.method 默认就是 token；auth.token 是 frpc/frps 共享的密钥。
+# 填一个至少 16 位的随机串，并让所有 frpc 填一模一样的值。
+# 如果这里不写 auth.token，服务端就不校验 token（公网裸奔，强烈不建议）。
+auth.method = "token"
+auth.token = "请换成至少16位随机字符串"
+
+# 也可以从文件读 token（与 auth.token 互斥）：
+# auth.tokenSource.type = "file"
+# auth.tokenSource.file.path = "./frps-token.txt"
+
+# ==================== 远程端口白名单 ====================
+# 远程端口白名单（TCP/UDP 远程端口都走这里）：
+# 不写 allowPorts = 允许客户端注册任意端口（被人拿去开代理/挖矿的常见入口）。
+# 建议只放行自己实际要用的端口段；STCP/XTCP 不占远程端口。
+allowPorts = [
+  { start = 10000, end = 10100 },
+  { single = 48620 },
+]
+
+# 单个客户端最多同时开几个代理，防止一个 token 被拿去开一堆隧道
+maxPortsPerClient = 8
+
+# 允许客户端注册的代理名是否必须唯一；默认就是唯一，不用改。
+
+# ==================== Dashboard（可选） ====================
+# 只监听 127.0.0.1，通过 SSH 隧道/本机浏览器看；不要直接暴露公网。
+webServer.addr = "127.0.0.1"
+webServer.port = 7500
+webServer.user = "admin"
+webServer.password = "请换成强密码"
+
+# ==================== 传输安全 ====================
+# 只接受启用了 TLS 的 frpc（frp v0.50+ 客户端默认开 TLS）。
+# 开了以后，老客户端/关掉 TLS 的客户端会连不上，排错时先确认客户端设置。
+transport.tls.force = true
+# 客户端连接池上限；默认 5，一般不用改
+transport.maxPoolCount = 5
+
+# ==================== 日志 ====================
+log.to = "./frps.log"
+log.level = "info"
+log.maxDays = 7
+
+# 可选：UDP 代理的包大小，服务端/客户端要一致
+# udpPacketSize = 1500

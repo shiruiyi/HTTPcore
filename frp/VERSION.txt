@@ -1,0 +1,6 @@
+frp v0.72.1 (windows_amd64)
+source: https://github.com/fatedier/frp/releases/tag/v0.72.1
+
+frpc.exe is bundled so the app can start frp out of the box.
+frps.exe is bundled too, for users who want to self-host the frp server.
+frp is licensed under the Apache License 2.0 - see LICENSE.
